@@ -1,6 +1,6 @@
 # Builds the static site and publishes it to GitHub Pages on every push to main, and once a day:
-# a merge made by GitHub auto-merge (Dependabot) uses the workflow token and starts no push run,
-# so the daily run takes such a merge live by the next morning.
+# a merge made with a workflow token starts no push run, so the daily run takes such a merge
+# live by the next morning.
 name: Deploy
 
 on:
