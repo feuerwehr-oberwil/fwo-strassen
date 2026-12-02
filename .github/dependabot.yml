@@ -1,18 +1,21 @@
-# Weekly dependency updates: npm minor + patch in one PR (majors come alone, one PR each), and
-# the GitHub Actions used in .github/workflows in one PR.
+# Monthly dependency updates (on the 1st), reviewed on the first working Friday: npm minor +
+# patch in one PR (majors come alone, one PR each), and the GitHub Actions used in
+# .github/workflows in one PR. A person merges every one of them; nothing auto-merges.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 5
     groups:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 5
     groups:
       actions:
         patterns: ['*']
