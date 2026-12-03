@@ -41,7 +41,11 @@ export function createApp({ dbPath = ':memory:', allowedOrigins = [] }: Options 
   app.get('/health', (c) => c.json({ status: 'ok' }))
 
   app.use('/progress/:key', async (c, next) => {
-    const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local'
+    // Railway's edge sets X-Real-IP to the caller's address and replaces any client copy. Not
+    // X-Forwarded-For: Railway documents no hop count for it, and behind other proxies its leftmost
+    // entry is whatever the caller sent.
+    // Without the header (local dev) all requests share one bucket.
+    const ip = c.req.header('x-real-ip')?.trim() || 'local'
     if (limited(ip)) return c.json({ error: 'too many requests' }, 429)
     if (!KEY.test(c.req.param('key'))) return c.json({ error: 'invalid key' }, 400)
     await next()

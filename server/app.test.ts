@@ -29,10 +29,18 @@ describe('backup API', () => {
 
   it('rate-limits per client IP', async () => {
     const app = createApp()
-    const get = (ip: string) => app.request(`/progress/${OTHER}`, { headers: { 'x-forwarded-for': ip } })
+    const get = (ip: string) => app.request(`/progress/${OTHER}`, { headers: { 'x-real-ip': ip } })
     for (let i = 0; i < RATE; i++) await get('1.2.3.4')
     expect((await get('1.2.3.4')).status).toBe(429)
     expect((await get('5.6.7.8')).status).toBe(404)
+  })
+
+  it('ignores a spoofed X-Forwarded-For when picking the bucket', async () => {
+    const app = createApp()
+    const get = (i: number) =>
+      app.request(`/progress/${OTHER}`, { headers: { 'x-real-ip': '1.2.3.4', 'x-forwarded-for': `10.0.0.${i}` } })
+    for (let i = 0; i < RATE; i++) await get(i)
+    expect((await get(RATE)).status).toBe(429)
   })
 
   it('forgets client IPs a minute after their last request', () => {
