@@ -42,7 +42,8 @@ export function createApp({ dbPath = ':memory:', allowedOrigins = [] }: Options 
 
   app.use('/progress/:key', async (c, next) => {
     // Railway's edge sets X-Real-IP to the caller's address and replaces any client copy. Not
-    // X-Forwarded-For: its leftmost entry is client-controlled, its rightmost can be an internal hop.
+    // X-Forwarded-For: Railway documents no hop count for it, and behind other proxies its leftmost
+    // entry is whatever the caller sent.
     // Without the header (local dev) all requests share one bucket.
     const ip = c.req.header('x-real-ip')?.trim() || 'local'
     if (limited(ip)) return c.json({ error: 'too many requests' }, 429)
