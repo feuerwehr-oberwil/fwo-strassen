@@ -7,6 +7,13 @@ const put = (app: ReturnType<typeof createApp>, key: string, body: string) =>
   app.request(`/progress/${key}`, { method: 'PUT', body, headers: { 'Content-Type': 'application/json' } })
 
 describe('backup API', () => {
+  it('reports the running commit on /health', async () => {
+    expect(await (await createApp({ commit: 'abc123' }).request('/health')).json()).toEqual({
+      status: 'ok',
+      commit: 'abc123',
+    })
+  })
+
   it('saves and loads a backup', async () => {
     const app = createApp()
     const data = { cards: { 'find:1': { box: 2, due: 5, at: 1 } } }
