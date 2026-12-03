@@ -28,6 +28,7 @@ jobs:
           context: .
           file: server/Dockerfile
           push: true
+          build-args: COMMIT=${{ github.sha }} # served by /health
           tags: |
             ghcr.io/feuerwehr-oberwil/fwo-strassen-backup:latest
             ghcr.io/feuerwehr-oberwil/fwo-strassen-backup:${{ github.sha }}

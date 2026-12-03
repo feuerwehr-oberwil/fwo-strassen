@@ -18,13 +18,15 @@ export type Options = {
   dbPath?: string
   /** Origins allowed to call the API from a browser (CORS); empty = same origin only. */
   allowedOrigins?: string[]
+  /** Git SHA of the running build, shown by `/health` so a deploy can be verified. */
+  commit?: string
 }
 
 /**
  * The backup API: `GET /health`, `GET /progress/:key`, `PUT /progress/:key` with `{cards: {...}}`.
  * Run standalone by server/main.ts; rate limit and key check run as middleware before both routes.
  */
-export function createApp({ dbPath = ':memory:', allowedOrigins = [] }: Options = {}) {
+export function createApp({ dbPath = ':memory:', allowedOrigins = [], commit = 'dev' }: Options = {}) {
   const db = new DatabaseSync(dbPath)
   // `code` holds the profile key (the name predates name + PIN)
   db.exec('create table if not exists progress (code text primary key, data text not null, updated_at real not null)')
@@ -38,7 +40,7 @@ export function createApp({ dbPath = ':memory:', allowedOrigins = [] }: Options 
 
   const app = new Hono()
   app.use('*', cors({ origin: allowedOrigins, allowMethods: ['GET', 'PUT'], allowHeaders: ['Content-Type'] }))
-  app.get('/health', (c) => c.json({ status: 'ok' }))
+  app.get('/health', (c) => c.json({ status: 'ok', commit }))
 
   app.use('/progress/:key', async (c, next) => {
     // Railway's edge sets X-Real-IP to the caller's address and replaces any client copy. Not

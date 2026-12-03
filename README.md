@@ -97,7 +97,7 @@ node server/main.ts                          # local on :8000, then: VITE_BACKUP
 Oberwil runs it on Railway (project `fwo-strassen`, service `backup`): GitHub Actions builds
 `server/Dockerfile` into `ghcr.io/feuerwehr-oberwil/fwo-strassen-backup` on every server change
 (`.github/workflows/backup-image.yml`), the service runs that image (`railway redeploy --service backup`
-picks up a new one), SQLite on a volume at `/data`, app origins in `ALLOWED_ORIGINS` – just
+picks up a new one; `GET /health` shows the image's `commit`), SQLite on a volume at `/data`, app origins in `ALLOWED_ORIGINS` – just
 `https://strassen.fwo.li`, the Pages custom domain (the `github.io` address redirects there, so the app
 never runs on it).
 
