@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { mergeCards, stashCards, readStash, useStoredState, type Cards, type Progress } from './progress'
 
 // Mirrors the cards to the backup server (server/app.ts) under a profile: name + 4-digit PIN. The
@@ -60,6 +60,9 @@ export function useBackup(progress: Progress, town: string) {
   const [sync, setSync] = useState<'saving' | 'saved' | 'offline'>('saving')
   const { cards, merge, reset } = progress
   const status: BackupStatus = !API ? 'off' : !profile ? 'none' : sync
+  // Bumped by every sign-in, create and sign-out: an older request that answers late must not
+  // link its profile or merge its cards into whoever uses the device now.
+  const attempt = useRef(0)
 
   useEffect(() => {
     if (!API || !profile) return
@@ -87,6 +90,7 @@ export function useBackup(progress: Progress, town: string) {
     status,
     /** Looks the profile up: found (merged in and linked), missing (nobody has this name + PIN) or offline. */
     async signIn(name: string, pin: string): Promise<'found' | 'missing' | 'offline'> {
+      const id = ++attempt.current
       const key = await profileKey(town, name, pin)
       let remote: Cards | null
       try {
@@ -94,6 +98,7 @@ export function useBackup(progress: Progress, town: string) {
       } catch {
         return 'offline'
       }
+      if (id !== attempt.current) return 'offline'
       if (!remote) return 'missing'
       merge(mergeCards(remote, readStash(key)))
       setSync('saving')
@@ -102,17 +107,20 @@ export function useBackup(progress: Progress, town: string) {
     },
     /** Creates the profile with this device's progress. */
     async create(name: string, pin: string): Promise<'created' | 'offline'> {
+      const id = ++attempt.current
       const key = await profileKey(town, name, pin)
       try {
         await push(key, cards)
       } catch {
         return 'offline'
       }
+      if (id !== attempt.current) return 'offline'
       setSync('saved')
       setProfile({ name: name.trim(), key })
       return 'created'
     },
     signOut() {
+      attempt.current++
       if (profile) stashCards(profile.key, cards)
       reset()
       setProfile(null)
