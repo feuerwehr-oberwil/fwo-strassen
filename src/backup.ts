@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { mergeCards, useStoredState, type Cards, type Progress } from './progress'
+import { mergeCards, stashCards, takeStash, useStoredState, type Cards, type Progress } from './progress'
 
 // Mirrors the cards to the backup server (server/app.ts) under a profile: name + 4-digit PIN. The
 // server only ever sees the SHA-256 of town, name and PIN, never the name or PIN themselves. Each
@@ -50,13 +50,15 @@ async function push(key: string, cards: Cards): Promise<void> {
 
 /**
  * The device's profile and sync state for `town` (profiles are per town). `signIn` loads an existing
- * profile, `create` starts one with this device's progress, `signOut` stops syncing and keeps the
- * progress on the device.
+ * profile, `create` starts one with this device's progress, `signOut` stops syncing and leaves an
+ * empty guest round: the next driver on this device must not inherit the last one's cards. The
+ * signed-out profile's cards stay on the device for it alone (`stashCards`), in case some were not
+ * synced yet.
  */
 export function useBackup(progress: Progress, town: string) {
   const [profile, setProfile] = useStoredState<Profile | null>('fwo-strassen:profile', null)
   const [sync, setSync] = useState<'saving' | 'saved' | 'offline'>('saving')
-  const { cards, merge } = progress
+  const { cards, merge, reset } = progress
   const status: BackupStatus = !API ? 'off' : !profile ? 'none' : sync
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export function useBackup(progress: Progress, town: string) {
         return 'offline'
       }
       if (!remote) return 'missing'
-      merge(remote)
+      merge(mergeCards(remote, takeStash(key)))
       setSync('saving')
       setProfile({ name: name.trim(), key })
       return 'found'
@@ -110,7 +112,11 @@ export function useBackup(progress: Progress, town: string) {
       setProfile({ name: name.trim(), key })
       return 'created'
     },
-    signOut: () => setProfile(null),
+    signOut() {
+      if (profile) stashCards(profile.key, cards)
+      reset()
+      setProfile(null)
+    },
   }
 }
 

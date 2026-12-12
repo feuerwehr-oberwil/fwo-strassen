@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { INTERVALS, mergeCards, progressCounts, review } from './progress'
+import { describe, expect, it, vi } from 'vitest'
+import { INTERVALS, mergeCards, progressCounts, review, stashCards, takeStash } from './progress'
 
 describe('review', () => {
   it('fast-tracks a street that is right the very first time', () => {
@@ -33,5 +33,22 @@ describe('progressCounts', () => {
   it('splits keys into solid, learning and new', () => {
     const cards = { a: { box: 3, due: 0 }, b: { box: 0, due: 0 } }
     expect(progressCounts(['a', 'b', 'c', 'd'], cards)).toEqual({ solid: 1, learning: 1, fresh: 2 })
+  })
+})
+
+describe('stashCards / takeStash', () => {
+  it("gives a signed-out profile's cards back to that profile once, and to nobody else", () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    })
+    const cards = { 'find:1': { box: 3, due: 9, at: 5 } }
+    stashCards('anna', cards)
+    expect(takeStash('ben')).toEqual({})
+    expect(takeStash('anna')).toEqual(cards)
+    expect(takeStash('anna')).toEqual({})
+    vi.unstubAllGlobals()
   })
 })
