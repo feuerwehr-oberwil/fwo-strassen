@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { mergeCards, stashCards, takeStash, useStoredState, type Cards, type Progress } from './progress'
+import { mergeCards, stashCards, readStash, useStoredState, type Cards, type Progress } from './progress'
 
 // Mirrors the cards to the backup server (server/app.ts) under a profile: name + 4-digit PIN. The
 // server only ever sees the SHA-256 of town, name and PIN, never the name or PIN themselves. Each
@@ -95,7 +95,7 @@ export function useBackup(progress: Progress, town: string) {
         return 'offline'
       }
       if (!remote) return 'missing'
-      merge(mergeCards(remote, takeStash(key)))
+      merge(mergeCards(remote, readStash(key)))
       setSync('saving')
       setProfile({ name: name.trim(), key })
       return 'found'

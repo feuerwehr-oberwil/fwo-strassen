@@ -68,7 +68,7 @@ const stashKey = (profile: string) => `${STORE}:profile:${profile}`
 
 /**
  * Keeps a signed-out profile's cards on this device, so answers not yet synced are not lost. The
- * profile gets them back with `takeStash` when it signs in here again; nobody else sees them.
+ * profile gets them back with `readStash` when it signs in here again; nobody else sees them.
  */
 export function stashCards(profile: string, cards: Cards) {
   try {
@@ -78,11 +78,13 @@ export function stashCards(profile: string, cards: Cards) {
   }
 }
 
-/** The cards `stashCards` kept for `profile` ({} if none), removed from the device. */
-export function takeStash(profile: string): Cards {
+/**
+ * The cards `stashCards` kept for `profile` ({} if none). Left in place: the next sign-out
+ * replaces it, and an outdated copy loses every card to a newer answer in `mergeCards`.
+ */
+export function readStash(profile: string): Cards {
   try {
     const raw = localStorage.getItem(stashKey(profile))
-    localStorage.removeItem(stashKey(profile))
     return raw ? (JSON.parse(raw) as Cards) : {}
   } catch {
     return {}
