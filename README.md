@@ -86,7 +86,7 @@ source, `fr.ts` and `en.ts` must match its shape, so a missing translation fails
 progress survives Safari's storage eviction and moves to a new phone. Drivers sign in on the start
 screen with name + 4-digit PIN; the browser sends only the SHA-256 of town, name and PIN, so the
 server never sees a name. If nobody has that name + PIN, the app asks before creating a profile (a
-wrong PIN looks like a new person). «Abmelden» keeps the progress on the device. The app syncs only when it is built with
+wrong PIN looks like a new person). «Abmelden» starts an empty guest round, so the next driver on a shared phone does not inherit the cards; the signed-out profile's own copy stays on the device and comes back when it signs in there again. The app syncs only when it is built with
 `VITE_BACKUP_URL` set; otherwise the backup is off.
 
 ```sh

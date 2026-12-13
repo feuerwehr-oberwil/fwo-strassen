@@ -62,9 +62,41 @@ export function useStoredState<T>(key: string, initial: T | (() => T)) {
 
 const dayOf = (now: number) => new Date(now).toLocaleDateString('sv') // YYYY-MM-DD, local time
 
-/** Progress for this device. `today` = answers given today; `merge` folds in backed-up cards. */
+const STORE = 'fwo-strassen:v1'
+const EMPTY = { cards: {} as Cards, day: '', today: 0 }
+const stashKey = (profile: string) => `${STORE}:profile:${profile}`
+
+/**
+ * Keeps a signed-out profile's cards on this device, so answers not yet synced are not lost. The
+ * profile gets them back with `readStash` when it signs in here again; nobody else sees them.
+ */
+export function stashCards(profile: string, cards: Cards) {
+  try {
+    localStorage.setItem(stashKey(profile), JSON.stringify(cards))
+  } catch {
+    // blocked storage: the server copy is all there is
+  }
+}
+
+/**
+ * The cards `stashCards` kept for `profile` ({} if none). Left in place: the next sign-out
+ * replaces it, and an outdated copy loses every card to a newer answer in `mergeCards`.
+ */
+export function readStash(profile: string): Cards {
+  try {
+    const raw = localStorage.getItem(stashKey(profile))
+    return raw ? (JSON.parse(raw) as Cards) : {}
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Progress for this device. `today` = answers given today; `merge` folds in backed-up cards;
+ * `reset` starts an empty guest round (after «Abmelden»).
+ */
 export function useProgress() {
-  const [state, setState] = useStoredState('fwo-strassen:v1', { cards: {} as Cards, day: '', today: 0 })
+  const [state, setState] = useStoredState(STORE, EMPTY)
   const [openedOn] = useState(() => dayOf(Date.now()))
 
   const record = useCallback(
@@ -86,8 +118,10 @@ export function useProgress() {
     [setState],
   )
 
+  const reset = useCallback(() => setState(EMPTY), [setState])
+
   const today = state.day === openedOn ? state.today : 0
-  return { cards: state.cards, today, record, merge }
+  return { cards: state.cards, today, record, merge, reset }
 }
 
 export type Progress = ReturnType<typeof useProgress>
