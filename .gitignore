@@ -31,3 +31,8 @@ dist-ssr
 /cli-dist
 /.cache
 *.tgz
+
+# secrets; the example file stays in git
+.env
+.env.*
+!.env.example
