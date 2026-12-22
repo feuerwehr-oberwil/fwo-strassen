@@ -1,8 +1,9 @@
 # The backup API (server/main.ts) for Railway. Build from the repo root:
 #   docker build -f server/Dockerfile .
-FROM node:22-slim
+FROM node:26-slim
 WORKDIR /app
-RUN corepack enable
+# Node 26 no longer brings corepack. Same version as "packageManager" in package.json.
+RUN npm install -g pnpm@10.18.3
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 COPY server ./server
