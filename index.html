@@ -12,6 +12,15 @@
     <meta name="apple-mobile-web-app-title" content="%SHORT_NAME%" />
     <!-- lang, titles and the data directory are filled in per town by `strassen-trainer build` and the dev server (cli/site.ts) -->
     <meta name="strassen-data" content="%DATA%" />
+    <!--
+      Starts the town data together with the app's script instead of after it; src/townData.ts takes it over.
+      Not <link rel="preload">: WebKit (iPhone) then downloads every file twice.
+    -->
+    <script>
+      window.townRequests = Object.fromEntries(
+        ['config', 'town', 'routes', 'basemap'].map((name) => [name, fetch(`%DATA%${name}.json`)]),
+      )
+    </script>
     <title>%TITLE%</title>
   </head>
   <body>
