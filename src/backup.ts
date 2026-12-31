@@ -46,19 +46,19 @@ function failureOf(error: unknown): Failure {
 const TIMEOUT_MS = 20_000
 
 /** Pulls the backup and returns its cards; null if the profile has no backup yet. */
-async function pull(key: string): Promise<Cards | null> {
-  const r = await fetch(`${API}/progress/${key}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+async function pull(key: string, signal = AbortSignal.timeout(TIMEOUT_MS)): Promise<Cards | null> {
+  const r = await fetch(`${API}/progress/${key}`, { signal })
   if (r.status === 404) return null
   if (!r.ok) throw new Refused(r.status)
   return ((await r.json()) as { cards: Cards }).cards
 }
 
-async function push(key: string, cards: Cards): Promise<void> {
+async function push(key: string, cards: Cards, signal = AbortSignal.timeout(TIMEOUT_MS)): Promise<void> {
   const r = await fetch(`${API}/progress/${key}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ cards }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal,
   })
   if (!r.ok) throw new Refused(r.status)
 }
@@ -88,15 +88,18 @@ export function useBackup(progress: Progress, town: string) {
   useEffect(() => {
     if (!API || !profile) return
     let cancelled = false
+    // a replaced sync is aborted, not only ignored: its old cards must not reach the server after newer ones
+    const request = new AbortController()
     const ended = (result: 'saved' | Failure) => {
       if (!cancelled) setLast({ profile, cards, result })
     }
-    const timer = setTimeout(async () => {
+    let timer = setTimeout(async () => {
+      timer = setTimeout(() => request.abort(), TIMEOUT_MS)
       try {
-        const remote = (await pull(profile.key)) ?? {}
+        const remote = (await pull(profile.key, request.signal)) ?? {}
         if (cancelled) return
         if (hasNewer(cards, remote)) return merge(remote) // the merge re-runs this effect, which then pushes
-        await push(profile.key, mergeCards(remote, cards))
+        await push(profile.key, mergeCards(remote, cards), request.signal)
         ended('saved')
       } catch (error) {
         ended(failureOf(error))
@@ -105,6 +108,7 @@ export function useBackup(progress: Progress, town: string) {
     return () => {
       cancelled = true
       clearTimeout(timer)
+      request.abort()
     }
   }, [profile, cards, merge, retries])
 
