@@ -2,6 +2,13 @@ import type { StyleSpecification } from 'maplibre-gl'
 import type { PublicConfig } from './region'
 import type { Routes, Town } from './town'
 
+declare global {
+  interface Window {
+    /** The data requests index.html started before this script loaded, by file name. */
+    townRequests?: Record<string, Promise<Response>>
+  }
+}
+
 /** Everything the app needs about its town, loaded once at startup. */
 export type TownData = { config: PublicConfig; town: Town; routes: Routes; basemap: StyleSpecification }
 
@@ -15,7 +22,7 @@ export type TownData = { config: PublicConfig; town: Town; routes: Routes; basem
 export async function loadTownData(): Promise<TownData> {
   const dir = document.querySelector<HTMLMetaElement>('meta[name="strassen-data"]')?.content ?? './data/'
   const get = async <T>(name: string): Promise<T> => {
-    const res = await fetch(`${dir}${name}.json`)
+    const res = await (window.townRequests?.[name] ?? fetch(`${dir}${name}.json`))
     if (!res.ok) throw new Error(`${dir}${name}.json: HTTP ${res.status}`)
     return res.json()
   }
