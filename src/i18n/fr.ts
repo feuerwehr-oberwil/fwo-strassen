@@ -25,6 +25,7 @@ export const fr = {
   recentre: 'Recentrer la carte',
   north: 'Remettre le nord en haut',
   quit: 'Terminer la série',
+  retry: 'Réessayer',
 
   home: {
     due: (n: number) => (n === 1 ? '1 révision à faire' : `${n} révisions à faire`),
@@ -123,9 +124,15 @@ export const fr = {
       saving: (name: string) => `${name} · sauvegarde…`,
       saved: (name: string) => `Sauvegardé pour ${name}`,
       offline: (name: string) => `${name} · hors ligne, sera rattrapé`,
+      limited: (name: string) => `${name} · trop de requêtes, sera rattrapé`,
+      server: (name: string) => `${name} · erreur du serveur, sera rattrapé`,
     },
     signOut: 'Se déconnecter',
-    offline: 'Pas de connexion – réessaie plus tard.',
+    failed: {
+      offline: 'Pas de connexion – réessaie plus tard.',
+      limited: 'Trop d’essais – réessaie dans une minute.',
+      server: 'Erreur du serveur – réessaie plus tard.',
+    },
   },
   install: {
     title: 'Ouvrir comme app – plus de place pour la carte',

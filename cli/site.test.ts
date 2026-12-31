@@ -21,7 +21,7 @@ beforeEach(() => {
   mkdirSync(join(root, 'app'))
   writeFileSync(
     join(root, 'app', 'index.html'),
-    '<html lang="%LANG%"><meta name="strassen-data" content="%DATA%"><title>%TITLE%</title></html>',
+    '<html lang="%LANG%"><meta name="strassen-data" content="%DATA%"><title>%TITLE%</title>%LOADING%</html>',
   )
   mkdirSync(join(root, 'town', 'data'), { recursive: true })
   for (const name of ['town', 'routes', 'basemap'])
@@ -35,7 +35,7 @@ it('writes the data to a content-hashed directory that index.html names', () => 
   const dist = join(root, 'town', 'dist')
   expect(dir).toMatch(/^data\/[0-9a-f]{10}$/)
   expect(readFileSync(join(dist, 'index.html'), 'utf8')).toBe(
-    `<html lang="fr"><meta name="strassen-data" content="./${dir}/"><title>Quiz des rues de Binningen</title></html>`,
+    `<html lang="fr"><meta name="strassen-data" content="./${dir}/"><title>Quiz des rues de Binningen</title>Chargement de la carte…</html>`,
   )
   expect(JSON.parse(readFileSync(join(dist, dir, 'config.json'), 'utf8'))).toEqual({
     name: 'Binningen',
