@@ -4,7 +4,7 @@ import type { Routes, Town } from './town'
 
 declare global {
   interface Window {
-    /** The data requests index.html started before this script loaded, by file name. */
+    /** The data requests index.html started before this script loaded, by file name; the first load uses them up. */
     townRequests?: Record<string, Promise<Response>>
   }
 }
@@ -18,11 +18,14 @@ export type TownData = { config: PublicConfig; town: Town; routes: Routes; basem
  * index.html, so a page always loads the data it was built with: hosts like GitHub Pages cache
  * loose files for ~10 minutes, and a stale index.html then still pairs its own (hashed) JS with its
  * own data instead of mixing deploys. The dev server serves ./data/ (vite.config.ts).
+ * Rejects when a file fails or takes longer than 20 s; calling it again sends new requests.
  */
 export async function loadTownData(): Promise<TownData> {
   const dir = document.querySelector<HTMLMetaElement>('meta[name="strassen-data"]')?.content ?? './data/'
+  const started = window.townRequests
+  delete window.townRequests
   const get = async <T>(name: string): Promise<T> => {
-    const res = await (window.townRequests?.[name] ?? fetch(`${dir}${name}.json`))
+    const res = await (started?.[name] ?? fetch(`${dir}${name}.json`, { signal: AbortSignal.timeout(20_000) }))
     if (!res.ok) throw new Error(`${dir}${name}.json: HTTP ${res.status}`)
     return res.json()
   }

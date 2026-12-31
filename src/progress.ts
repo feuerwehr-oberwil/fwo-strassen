@@ -32,6 +32,11 @@ export function mergeCards(a: Cards, b: Cards): Cards {
   return out
 }
 
+/** True if `remote` has a card answered later than ours (only then is a local merge needed). */
+export function hasNewer(local: Cards, remote: Cards): boolean {
+  return Object.entries(remote).some(([k, c]) => !local[k] || (c.at ?? 0) > (local[k].at ?? 0))
+}
+
 /** How many of `keys` are new, being learned, or solid (answered right 3× in a row). */
 export function progressCounts(keys: string[], cards: Cards) {
   let learning = 0
@@ -45,8 +50,13 @@ export function progressCounts(keys: string[], cards: Cards) {
   return { solid, learning, fresh: keys.length - solid - learning }
 }
 
-/** useState that survives reloads, stored as JSON under `key` in localStorage. */
-export function useStoredState<T>(key: string, initial: T | (() => T)) {
+/**
+ * useState that survives reloads, stored as JSON under `key` in localStorage. With `sync`, a change
+ * made in another tab becomes sync(ours, theirs) here; without it, the tab that writes last wins.
+ * `sync` must be a stable function and return `ours` itself when nothing changes, or two tabs would
+ * answer each other forever.
+ */
+export function useStoredState<T>(key: string, initial: T | (() => T), sync?: (ours: T, theirs: T) => T) {
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = localStorage.getItem(key)
@@ -57,6 +67,16 @@ export function useStoredState<T>(key: string, initial: T | (() => T)) {
     return initial instanceof Function ? initial() : initial
   })
   useEffect(() => localStorage.setItem(key, JSON.stringify(value)), [key, value])
+  useEffect(() => {
+    if (!sync) return
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== key || e.newValue === null) return
+      const theirs = JSON.parse(e.newValue) as T
+      setValue((ours) => sync(ours, theirs))
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [key, sync])
   return [value, setValue] as const
 }
 
@@ -64,6 +84,18 @@ const dayOf = (now: number) => new Date(now).toLocaleDateString('sv') // YYYY-MM
 
 const STORE = 'fwo-strassen:v1'
 const EMPTY = { cards: {} as Cards, day: '', today: 0 }
+type Stored = typeof EMPTY
+
+/**
+ * This tab's progress after another tab stored `theirs`: the newer card of each question and the
+ * higher count for today. No cards at all means the driver signed out there, so they go here too.
+ */
+export function syncTabs(ours: Stored, theirs: Stored): Stored {
+  if (!Object.keys(theirs.cards).length) return theirs
+  if (!hasNewer(ours.cards, theirs.cards)) return ours
+  const ahead = theirs.day > ours.day || (theirs.day === ours.day && theirs.today > ours.today)
+  return { ...(ahead ? theirs : ours), cards: mergeCards(ours.cards, theirs.cards) }
+}
 const stashKey = (profile: string) => `${STORE}:profile:${profile}`
 
 /**
@@ -96,7 +128,7 @@ export function readStash(profile: string): Cards {
  * `reset` starts an empty guest round (after «Abmelden»).
  */
 export function useProgress() {
-  const [state, setState] = useStoredState(STORE, EMPTY)
+  const [state, setState] = useStoredState(STORE, EMPTY, syncTabs)
   const [openedOn] = useState(() => dayOf(Date.now()))
 
   const record = useCallback(

@@ -14,13 +14,14 @@ const DATA_FILES = ['town', 'routes', 'basemap'] as const
 const escapeHtml = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 
-/** Fills index.html's %TITLE%, %SHORT_NAME%, %LANG% and %DATA% (the data directory URL). */
+/** Fills index.html's %TITLE%, %SHORT_NAME%, %LANG%, %LOADING% and %DATA% (the data directory URL). */
 export function fillPage(html: string, region: Region, data: string): string {
-  const page = messages[region.language].page
+  const { page, map } = messages[region.language]
   return html
     .replaceAll('%TITLE%', escapeHtml(page.title(region.name)))
     .replaceAll('%SHORT_NAME%', escapeHtml(page.shortName))
     .replaceAll('%LANG%', region.language)
+    .replaceAll('%LOADING%', escapeHtml(map.loading))
     .replaceAll('%DATA%', escapeHtml(data))
 }
 

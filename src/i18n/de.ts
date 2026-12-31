@@ -21,6 +21,7 @@ export const de = {
   recentre: 'Karte zurücksetzen',
   north: 'Nach Norden drehen',
   quit: 'Runde beenden',
+  retry: 'Erneut versuchen',
 
   home: {
     due: (n: number) => `${n} ${n === 1 ? 'Wiederholung' : 'Wiederholungen'} fällig`,
@@ -123,9 +124,15 @@ export const de = {
       saving: (name: string) => `${name} · wird gesichert …`,
       saved: (name: string) => `Gesichert als ${name}`,
       offline: (name: string) => `${name} · offline, wird nachgeholt`,
+      limited: (name: string) => `${name} · zu viele Anfragen, wird nachgeholt`,
+      server: (name: string) => `${name} · Server-Fehler, wird nachgeholt`,
     },
     signOut: 'Abmelden',
-    offline: 'Keine Verbindung – später nochmal versuchen.',
+    failed: {
+      offline: 'Keine Verbindung – später nochmal versuchen.',
+      limited: 'Zu viele Versuche – in einer Minute nochmal versuchen.',
+      server: 'Server-Fehler – später nochmal versuchen.',
+    },
   },
   /** iOS Safari's own labels («Teilen», «Zum Home-Bildschirm») must match the system language. */
   install: {

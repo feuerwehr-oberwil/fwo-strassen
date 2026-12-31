@@ -10,16 +10,20 @@ import { Status } from './ui.tsx'
 void navigator.storage?.persist?.()
 
 const root = createRoot(document.getElementById('root')!)
-root.render(<Status text={t.map.loading} />)
-loadTownData().then(
-  (data) =>
-    root.render(
-      <StrictMode>
-        <App data={data} />
-      </StrictMode>,
-    ),
-  (error: unknown) => {
-    console.error(error)
-    root.render(<Status text={t.map.failed} />)
-  },
-)
+/** Loads the town and shows the app, or what failed with a button that tries again. */
+function load() {
+  root.render(<Status text={t.map.loading} />)
+  loadTownData().then(
+    (data) =>
+      root.render(
+        <StrictMode>
+          <App data={data} />
+        </StrictMode>,
+      ),
+    (error: unknown) => {
+      console.error(error)
+      root.render(<Status text={t.map.failed} retry={load} />)
+    },
+  )
+}
+load()

@@ -140,7 +140,8 @@ export function TownMap({
     map.current = m
     if (import.meta.env.DEV) Object.assign(window, { townMap: m }) // for poking at it in devtools
     ready.current = new Promise((resolve) =>
-      m.once('load', () => {
+      // not `load`: that waits for every base map tile, and on a weak link the question needs its street now
+      m.once('style.load', () => {
         addTownLayers(m, town)
         // mouse only (touch has no hover): outline what a click would pick
         if (matchMedia('(hover: hover)').matches) {
@@ -151,7 +152,7 @@ export function TownMap({
         resolve()
       }),
     )
-    // only matters before the first load; later tile hiccups just retry
+    // only matters before our layers are in; later tile hiccups just retry
     m.on('error', () => setStatus((s) => (s === 'loading' ? 'failed' : s)))
     const byId = new Map(town.items.map((i) => [i.id, i]))
     const hover = (point: { x: number; y: number } | null) => {

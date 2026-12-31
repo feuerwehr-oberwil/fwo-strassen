@@ -114,9 +114,10 @@ export function useRound(town: Town, progress: Progress) {
     configure(patch: Partial<Settings>) {
       setSettings({ ...settings, ...patch })
     },
-    /** Starts a round; with `repeatOnly`, from known questions only (Home disables it when there are none). */
+    /** Starts a round; with `repeatOnly`, from known questions only; does nothing when there are none. */
     start() {
       const pool = settings.repeatOnly ? keys.filter((k) => progress.cards[k]) : keys
+      if (!pool.length) return
       const picks = pickRound(pool, progress.cards, Date.now())
       begin(planRound(picks, progress.cards, settings.intro), false)
     },

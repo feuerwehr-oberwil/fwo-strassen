@@ -18,13 +18,21 @@
     -->
     <script>
       window.townRequests = Object.fromEntries(
-        ['config', 'town', 'routes', 'basemap'].map((name) => [name, fetch(`%DATA%${name}.json`)]),
+        ['config', 'town', 'routes', 'basemap'].map((name) => [
+          name,
+          fetch(`%DATA%${name}.json`, { signal: AbortSignal.timeout(20_000) }),
+        ]),
       )
     </script>
     <title>%TITLE%</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- the <Status> of src/ui.tsx as static HTML, so the page isn't blank until the script is here; React replaces it -->
+    <div id="root">
+      <main class="grid h-dvh place-content-center place-items-center bg-stone-100" role="status">
+        <span class="rounded-full bg-white/90 px-4 py-2 text-sm text-stone-700 shadow">%LOADING%</span>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

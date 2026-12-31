@@ -128,11 +128,21 @@ export function Kbd({ children }: { children: ReactNode }) {
   )
 }
 
-/** Shown while the town loads, or when it couldn't. Looks like the map's own loading badge. */
-export function Status({ text }: { text: string }) {
+/**
+ * Shown while the town loads, or (with `retry`) when it couldn't. Looks like the map's own loading badge.
+ * index.html holds the loading state as static HTML: keep the two alike.
+ */
+export function Status({ text, retry }: { text: string; retry?: () => void }) {
   return (
-    <main className="grid h-dvh place-items-center bg-stone-100" role="status">
+    <main className="grid h-dvh place-content-center place-items-center bg-stone-100" role="status">
       <span className="rounded-full bg-white/90 px-4 py-2 text-sm text-stone-700 shadow">{text}</span>
+      {retry && (
+        <div className="mt-4">
+          <Button tone="primary" onClick={retry}>
+            {t.retry}
+          </Button>
+        </div>
+      )}
     </main>
   )
 }

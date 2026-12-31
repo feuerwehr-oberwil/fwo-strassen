@@ -21,6 +21,7 @@ export const en = {
   recentre: 'Reset map',
   north: 'Point north',
   quit: 'End round',
+  retry: 'Try again',
 
   home: {
     due: (n: number) => `${n} review${s(n)} due`,
@@ -117,9 +118,15 @@ export const en = {
       saving: (name: string) => `${name} · saving…`,
       saved: (name: string) => `Saved as ${name}`,
       offline: (name: string) => `${name} · offline, will catch up`,
+      limited: (name: string) => `${name} · too many requests, will catch up`,
+      server: (name: string) => `${name} · server error, will catch up`,
     },
     signOut: 'Sign out',
-    offline: 'No connection – try again later.',
+    failed: {
+      offline: 'No connection – try again later.',
+      limited: 'Too many tries – try again in a minute.',
+      server: 'Server error – try again later.',
+    },
   },
   install: {
     title: 'Open as an app – more room for the map',

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PIN, type Backup } from './backup'
+import { PIN, type Backup, type Sync } from './backup'
 import { t } from './i18n'
 
 type Step = { kind: 'closed' } | { kind: 'form' } | { kind: 'missing' } | { kind: 'welcome' }
@@ -27,13 +27,15 @@ export function BackupPanel({ backup }: { backup: Backup }) {
   const signIn = () =>
     run(async () => {
       const result = await backup.signIn(name, pin)
-      if (result === 'offline') setError(t.backup.offline)
-      else setStep({ kind: result === 'found' ? 'welcome' : 'missing' })
+      if (result === 'found') setStep({ kind: 'welcome' })
+      else if (result === 'missing') setStep({ kind: 'missing' })
+      else setError(t.backup.failed[result])
     })
   const create = () =>
     run(async () => {
-      if ((await backup.create(name, pin)) === 'offline') setError(t.backup.offline)
-      else setStep({ kind: 'closed' })
+      const result = await backup.create(name, pin)
+      if (result === 'created') setStep({ kind: 'closed' })
+      else setError(t.backup.failed[result])
     })
 
   if (backup.profile) {
@@ -46,7 +48,7 @@ export function BackupPanel({ backup }: { backup: Backup }) {
           </div>
         )}
         <div className="flex items-center gap-2 px-1 text-xs text-stone-600">
-          <Cloud className={status === 'offline' ? 'text-amber-500' : 'text-green-600'} />
+          <Cloud className={CLOUD[status]} />
           <span>{t.backup.status[status](backup.profile.name)}</span>
           <button
             className="ml-auto min-h-11 underline"
@@ -182,7 +184,14 @@ export function BackupPanel({ backup }: { backup: Backup }) {
   )
 }
 
-/** Cloud: synced (green) or waiting for the network (amber). */
+/** The cloud is green only when everything is in the backup, and amber when the last try failed. */
+const CLOUD: Record<Sync, string> = {
+  saved: 'text-green-600',
+  saving: 'text-stone-400',
+  offline: 'text-amber-500',
+  limited: 'text-amber-500',
+  server: 'text-amber-500',
+}
 function Cloud({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 24 24" className={`size-4 shrink-0 ${className}`} fill="currentColor" aria-hidden="true">
