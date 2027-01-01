@@ -43,7 +43,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.8",
     "arktype": "^2.2.9",
-    "hono": "^4.13.18",
+    "hono": "^5.0.6",
     "proj4": "^2.22.0"
   },
   "devDependencies": {
